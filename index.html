@@ -26,12 +26,11 @@
       --accent: #4ea1ff;
       --accent-2: #7b6dff;
       --ok: #36d399;
-      --warn: #fbbf24;
       --err: #f87171;
       --radius: 16px;
     }
     * { box-sizing: border-box; }
-    html { min-height: 100%; background: var(--bg); -webkit-text-size-adjust: 100%; }
+    html { min-height: 100%; background: var(--bg); -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
     body {
       margin: 0;
       min-height: 100svh;
@@ -51,11 +50,11 @@
     button, .channel { touch-action: manipulation; }
 
     .topbar {
-      position: sticky; top: 0; z-index: 6;
-      min-height: 76px;
+      position: sticky; top: 0; z-index: 10;
+      min-height: 74px;
       display: flex; align-items: center; gap: 14px;
       padding: 12px clamp(14px, 3.5vw, 48px);
-      background: rgba(7, 11, 20, .86);
+      background: rgba(7, 11, 20, .88);
       border-bottom: 1px solid var(--line);
       backdrop-filter: blur(20px);
     }
@@ -94,11 +93,68 @@
 
     main {
       width: min(1460px, 100%); margin: auto;
-      padding: 26px clamp(14px, 3.5vw, 48px) 114px;
+      padding: 20px clamp(14px, 3.5vw, 48px) 114px;
     }
+
+    /* Inline Top Video Player */
+    .top-player {
+      margin-bottom: 24px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: linear-gradient(160deg, rgba(18, 28, 46, .96), rgba(10, 16, 28, .98));
+      box-shadow: 0 18px 50px rgba(0, 0, 0, .35);
+    }
+    .player-head {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 12px;
+    }
+    .player-title { font-size: 17px; font-weight: 720; }
+    .player-subtitle { color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .player-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .player-select, .player-btn {
+      height: 38px; padding: 0 12px; border-radius: 10px;
+      border: 1px solid var(--line); background: var(--surface-2); color: var(--text);
+      font-size: 12.5px; font-weight: 650; cursor: pointer;
+    }
+    .player-btn:hover, .player-select:hover { border-color: rgba(78, 161, 255, .5); }
+    .video-frame {
+      position: relative; overflow: hidden;
+      aspect-ratio: 16 / 9;
+      max-height: 58vh;
+      width: 100%;
+      display: grid; place-items: center;
+      background: #000;
+      border: 1px solid rgba(255, 255, 255, .1);
+      border-radius: 13px;
+    }
+    .video-frame video {
+      width: 100%; height: 100%;
+      max-height: 58vh;
+      background: #000;
+      object-fit: contain;
+    }
+    .player-idle {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 8px;
+      padding: 20px; text-align: center;
+      background: radial-gradient(circle at center, #141f35, #070b14);
+      color: var(--muted); font-size: 13px;
+    }
+    .player-idle strong { color: var(--text); font-size: 16px; }
+    .player-idle.hidden { display: none; }
+    .player-error {
+      display: none; position: absolute; inset: 0; padding: 20px;
+      background: rgba(6, 10, 18, .9); flex-direction: column;
+      align-items: center; justify-content: center; gap: 12px; text-align: center;
+    }
+    .player-error.show { display: flex; }
+    .player-note { color: var(--muted); font-size: 11.5px; margin-top: 9px; text-align: right; }
+
     .section-head {
       display: flex; align-items: end; justify-content: space-between;
-      flex-wrap: wrap; gap: 12px; margin-bottom: 18px;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 16px;
     }
     .section-title { font-size: 18px; font-weight: 720; letter-spacing: -0.2px; }
     .section-caption { margin-top: 4px; color: var(--muted); font-size: 13px; }
@@ -123,9 +179,11 @@
       user-select: none; -webkit-user-select: none;
       transition: transform .18s ease, border-color .18s ease, background .18s ease;
     }
-    .channel:hover, .channel:focus-visible {
-      transform: translateY(-2px); border-color: rgba(78, 161, 255, .6);
-      background: linear-gradient(150deg, #1f3150, #121d32); outline: none;
+    .channel:hover, .channel:focus-visible, .channel.playing {
+      transform: translateY(-2px);
+      border-color: rgba(78, 161, 255, .75);
+      background: linear-gradient(150deg, #1f3150, #121d32);
+      outline: none;
     }
     .channel-top { display: flex; align-items: flex-start; gap: 14px; min-width: 0; }
     .logo {
@@ -173,7 +231,7 @@
     .list-view .channel-bottom { min-width: 130px; justify-content: flex-end; }
 
     .empty {
-      display: none; padding: 60px 20px; text-align: center; color: var(--muted);
+      display: none; padding: 54px 20px; text-align: center; color: var(--muted);
       border: 1px dashed var(--line); border-radius: var(--radius);
     }
     .empty strong { display: block; color: var(--text); margin-bottom: 6px; font-size: 15px; }
@@ -219,6 +277,10 @@
     .sidebar.open { transform: translateX(0); }
     .sidebar-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
     .sidebar-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; }
+    .close {
+      width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 10px;
+      background: var(--surface-2); font-size: 22px; cursor: pointer;
+    }
     .sidebar-section {
       margin: 18px 0 8px; color: var(--muted); font-size: 10px;
       font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase;
@@ -266,45 +328,6 @@
     }
     .playlist-entry .remove-btn { border: 0; background: transparent; color: var(--err); cursor: pointer; padding: 4px; }
 
-    /* Player */
-    .player-overlay {
-      display: none; position: fixed; inset: 0; z-index: 20; padding: 18px;
-      align-items: center; justify-content: center; background: rgba(3, 6, 13, .95);
-      backdrop-filter: blur(18px);
-    }
-    .player-overlay.open { display: flex; }
-    .player-box { width: min(1200px, 100%); }
-    .player-head {
-      display: flex; align-items: center; justify-content: space-between;
-      flex-wrap: wrap; gap: 12px; margin-bottom: 12px;
-    }
-    .player-title { font-size: 17px; font-weight: 720; }
-    .player-subtitle { color: var(--muted); font-size: 12px; margin-top: 2px; }
-    .player-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .player-select, .player-btn {
-      height: 40px; padding: 0 12px; border-radius: 11px;
-      border: 1px solid var(--line); background: var(--surface-2); color: var(--text);
-      font-size: 12.5px; font-weight: 650; cursor: pointer;
-    }
-    .close {
-      width: 42px; height: 42px; border: 1px solid var(--line); border-radius: 12px;
-      background: var(--surface-2); font-size: 24px; cursor: pointer;
-    }
-    .video-frame {
-      position: relative; overflow: hidden; aspect-ratio: 16 / 9;
-      display: grid; place-items: center; background: #000;
-      border: 1px solid rgba(255, 255, 255, .12); border-radius: 15px;
-      box-shadow: 0 24px 80px rgba(0, 0, 0, .65);
-    }
-    .video-frame video { width: 100%; height: 100%; max-height: 75vh; background: #000; object-fit: contain; }
-    .player-error {
-      display: none; position: absolute; inset: 0; padding: 20px;
-      background: rgba(6, 10, 18, .88); flex-direction: column;
-      align-items: center; justify-content: center; gap: 12px; text-align: center;
-    }
-    .player-error.show { display: flex; }
-    .player-note { color: var(--muted); font-size: 12px; margin-top: 10px; text-align: center; }
-
     .toast {
       position: fixed; z-index: 40; left: 50%;
       bottom: calc(74px + env(safe-area-inset-bottom));
@@ -317,8 +340,10 @@
     @media (max-width: 600px) {
       .subheading { display: none; }
       .search-wrap input { width: 132px; }
+      .top-player { padding: 12px; border-radius: 14px; }
       .list-view .channel { flex-direction: column; align-items: stretch; }
       .list-view .channel-bottom { justify-content: space-between; min-width: 0; }
+      .player-note { text-align: left; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition: none !important; }
@@ -327,6 +352,9 @@
 </head>
 <body>
   <header class="topbar">
+    <button class="icon-btn" title="Menu" aria-label="Open menu" onclick="openSidebar()">
+      <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
+    </button>
     <div class="brand-mark" aria-hidden="true">MY</div>
     <div class="heading-wrap">
       <div class="heading">MYTV <span>/ Channels</span></div>
@@ -336,9 +364,6 @@
       <input id="searchInput" type="search" placeholder="Search channels…" aria-label="Search channels" oninput="filterChannels()">
     </div>
     <div class="tools">
-      <button class="icon-btn" title="Menu" aria-label="Open menu" onclick="openSidebar()">
-        <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
-      </button>
       <button class="icon-btn" title="Search (/)" aria-label="Search channels" onclick="toggleSearch()">
         <svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="7.2"></circle><path d="m16.2 16.2 5 5"></path></svg>
       </button>
@@ -349,6 +374,36 @@
   </header>
 
   <main>
+    <!-- Video Player docked at top of the page -->
+    <section class="top-player" id="topPlayer" aria-label="Live video player">
+      <div class="player-head">
+        <div>
+          <div class="player-title" id="playerTitle">Select a channel to watch</div>
+          <div class="player-subtitle" id="playerSubtitle">MYTV Live Player</div>
+        </div>
+        <div class="player-controls">
+          <select class="player-select" id="qualitySelect" aria-label="Video quality" onchange="changeQuality(this.value)" hidden></select>
+          <select class="player-select" id="audioSelect" aria-label="Audio track" onchange="changeAudioTrack(this.value)" hidden></select>
+          <select class="player-select" id="subtitleSelect" aria-label="Subtitle track" onchange="changeSubtitleTrack(this.value)" hidden></select>
+          <button class="player-btn" id="playerFavBtn" type="button" onclick="toggleCurrentFavorite()" hidden>☆ Favorite</button>
+          <button class="player-btn" id="retryBtn" type="button" onclick="retryPlayback()" hidden>↻ Retry</button>
+          <button class="player-btn" id="stopBtn" type="button" onclick="stopPlayer()" hidden>Stop</button>
+        </div>
+      </div>
+      <div class="video-frame">
+        <video id="video" controls autoplay playsinline></video>
+        <div class="player-idle" id="playerIdle">
+          <strong>Ready to stream</strong>
+          <span>Pick any channel below to start playing here.</span>
+        </div>
+        <div class="player-error" id="playerError">
+          <strong id="playerErrorText">Unable to play stream</strong>
+          <button class="settings-primary" style="max-width:180px" onclick="retryPlayback()">Retry stream</button>
+        </div>
+      </div>
+      <div class="player-note">Shortcuts: / search · R retry · F favorite · Esc stop</div>
+    </section>
+
     <div class="section-head">
       <div>
         <div class="section-title" id="sectionTitle">All channels</div>
@@ -432,32 +487,6 @@
     </button>
   </nav>
 
-  <div class="player-overlay" id="playerOverlay" onclick="if(event.target===this)closePlayer()">
-    <div class="player-box">
-      <div class="player-head">
-        <div>
-          <div class="player-title" id="playerTitle">Now playing</div>
-          <div class="player-subtitle" id="playerSubtitle">MYTV Live Player</div>
-        </div>
-        <div class="player-controls">
-          <select class="player-select" id="qualitySelect" aria-label="Video quality" onchange="changeQuality(this.value)" hidden></select>
-          <select class="player-select" id="audioSelect" aria-label="Audio track" onchange="changeAudioTrack(this.value)" hidden></select>
-          <select class="player-select" id="subtitleSelect" aria-label="Subtitle track" onchange="changeSubtitleTrack(this.value)" hidden></select>
-          <button class="player-btn" id="playerFavBtn" type="button" onclick="toggleCurrentFavorite()">★ Favorite</button>
-          <button class="player-btn" type="button" onclick="retryPlayback()">↻ Retry</button>
-          <button class="close" onclick="closePlayer()" aria-label="Close player">×</button>
-        </div>
-      </div>
-      <div class="video-frame">
-        <video id="video" controls autoplay playsinline></video>
-        <div class="player-error" id="playerError">
-          <strong id="playerErrorText">Unable to play stream</strong>
-          <button class="settings-primary" style="max-width:180px" onclick="retryPlayback()">Retry stream</button>
-        </div>
-      </div>
-      <div class="player-note">Shortcuts: Esc close · R retry · F favorite · / search</div>
-    </div>
-  </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
@@ -468,8 +497,8 @@
     let customPlaylists = [];
     let activePlaylistId = "";
     let favorites = new Set();
-    let epgByChannel = {}; // { tvgIdLower: [{ start, stop, title }] }
-    let currentView = "live"; // "live" | "favorites" | "category" | "search"
+    let epgByChannel = {};
+    let currentView = "live";
     let activeCategory = "";
     let listMode = false;
     let hlsPlayer = null;
@@ -550,19 +579,17 @@
 
     function parseXMLTV(xmlText) {
       const doc = new DOMParser().parseFromString(xmlText, "text/xml");
-      const programmes = doc.querySelectorAll("programme");
       const map = {};
-      programmes.forEach(p => {
+      doc.querySelectorAll("programme").forEach(p => {
         const ch = (p.getAttribute("channel") || "").trim().toLowerCase();
         const titleEl = p.querySelector("title");
         if (!ch || !titleEl) return;
-        const entry = {
+        if (!map[ch]) map[ch] = [];
+        map[ch].push({
           start: parseXmltvDate(p.getAttribute("start")),
           stop: parseXmltvDate(p.getAttribute("stop")),
           title: (titleEl.textContent || "").trim()
-        };
-        if (!map[ch]) map[ch] = [];
-        map[ch].push(entry);
+        });
       });
       Object.values(map).forEach(list => list.sort((a, b) => a.start - b.start));
       return map;
@@ -636,9 +663,9 @@
 
     function syncPlayerFavButton() {
       const btn = document.getElementById("playerFavBtn");
-      if (!currentChannel) return;
-      const isFav = favorites.has(channelKey(currentChannel));
-      btn.textContent = isFav ? "★ Favorited" : "☆ Favorite";
+      if (!currentChannel) { btn.hidden = true; return; }
+      btn.hidden = false;
+      btn.textContent = favorites.has(channelKey(currentChannel)) ? "★ Favorited" : "☆ Favorite";
     }
 
     function exportBackup(format) {
@@ -794,7 +821,8 @@
 
     function buildChannelCard(ch) {
       const card = document.createElement("article");
-      card.className = "channel";
+      const isPlaying = currentChannel && channelKey(currentChannel) === channelKey(ch);
+      card.className = "channel" + (isPlaying ? " playing" : "");
       card.tabIndex = 0;
       card.setAttribute("role", "button");
       card.setAttribute("aria-label", `Play ${ch.name}`);
@@ -850,7 +878,7 @@
       state.className = "live-state";
       const dot = document.createElement("span");
       dot.className = "live-dot" + (ch.stream ? "" : " off");
-      state.append(dot, document.createTextNode(ch.stream ? "Stream ready" : "No URL"));
+      state.append(dot, document.createTextNode(isPlaying ? "Playing now" : ch.stream ? "Stream ready" : "No URL"));
 
       const hint = document.createElement("span");
       hint.className = "play-hint";
@@ -962,8 +990,7 @@
       setNav("navSearch");
       const wrap = document.getElementById("searchWrap");
       wrap.classList.add("show");
-      const input = document.getElementById("searchInput");
-      input.focus();
+      document.getElementById("searchInput").focus();
       filterChannels();
     }
 
@@ -1064,8 +1091,7 @@
     }
 
     function changeQuality(val) {
-      if (!hlsPlayer) return;
-      hlsPlayer.currentLevel = Number(val);
+      if (hlsPlayer) hlsPlayer.currentLevel = Number(val);
     }
 
     function changeAudioTrack(val) {
@@ -1075,9 +1101,7 @@
         return;
       }
       const video = document.getElementById("video");
-      if (video.audioTracks) {
-        [...video.audioTracks].forEach((t, i) => { t.enabled = i === idx; });
-      }
+      if (video.audioTracks) [...video.audioTracks].forEach((t, i) => { t.enabled = i === idx; });
     }
 
     function changeSubtitleTrack(val) {
@@ -1087,11 +1111,7 @@
         return;
       }
       const video = document.getElementById("video");
-      if (video.textTracks) {
-        [...video.textTracks].forEach((t, i) => {
-          t.mode = i === idx ? "showing" : "disabled";
-        });
-      }
+      if (video.textTracks) [...video.textTracks].forEach((t, i) => { t.mode = i === idx ? "showing" : "disabled"; });
     }
 
     function showPlayerError(msg) {
@@ -1113,15 +1133,16 @@
       hidePlayerError();
       resetTrackSelectors();
       syncPlayerFavButton();
+      document.getElementById("playerIdle").classList.add("hidden");
+      document.getElementById("retryBtn").hidden = false;
+      document.getElementById("stopBtn").hidden = false;
 
-      const overlay = document.getElementById("playerOverlay");
-      const video = document.getElementById("video");
       document.getElementById("playerTitle").textContent = ch.name;
       document.getElementById("playerSubtitle").textContent = getNowNextEPG(ch) || (ch.category || "MYTV Live Player");
-      overlay.classList.add("open");
-      document.body.style.overflow = "hidden";
+      document.getElementById("topPlayer").scrollIntoView({ behavior: "smooth", block: "start" });
 
-      startStream(ch.stream, video);
+      startStream(ch.stream, document.getElementById("video"));
+      renderCurrentView();
     }
 
     function startStream(streamUrl, video) {
@@ -1194,16 +1215,22 @@
       startStream(currentChannel.stream, document.getElementById("video"));
     }
 
-    function closePlayer() {
-      const overlay = document.getElementById("playerOverlay");
+    function stopPlayer() {
       const video = document.getElementById("video");
-      overlay.classList.remove("open");
-      document.body.style.overflow = "";
       video.pause();
       video.removeAttribute("src");
       video.load();
       if (hlsPlayer) { hlsPlayer.destroy(); hlsPlayer = null; }
       currentChannel = null;
+      resetTrackSelectors();
+      hidePlayerError();
+      document.getElementById("playerIdle").classList.remove("hidden");
+      document.getElementById("playerTitle").textContent = "Select a channel to watch";
+      document.getElementById("playerSubtitle").textContent = "MYTV Live Player";
+      document.getElementById("playerFavBtn").hidden = true;
+      document.getElementById("retryBtn").hidden = true;
+      document.getElementById("stopBtn").hidden = true;
+      renderCurrentView();
     }
 
     function toast(message) {
@@ -1215,18 +1242,19 @@
     }
 
     document.addEventListener("keydown", e => {
-      const playerOpen = document.getElementById("playerOverlay").classList.contains("open");
-      if (playerOpen) {
-        if (e.key === "Escape") { e.preventDefault(); closePlayer(); }
-        else if (e.key.toLowerCase() === "r") { e.preventDefault(); retryPlayback(); }
-        else if (e.key.toLowerCase() === "f") { e.preventDefault(); toggleCurrentFavorite(); }
-        return;
-      }
-      if ((e.key === "/" || (e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey))) && document.activeElement.tagName !== "INPUT") {
+      if (document.activeElement.tagName === "INPUT") return;
+      if (e.key === "Escape") {
+        if (currentChannel) stopPlayer();
+        closeSidebar();
+      } else if (e.key.toLowerCase() === "r" && currentChannel) {
+        e.preventDefault();
+        retryPlayback();
+      } else if (e.key.toLowerCase() === "f" && currentChannel) {
+        e.preventDefault();
+        toggleCurrentFavorite();
+      } else if (e.key === "/" || (e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey))) {
         e.preventDefault();
         showSearch();
-      } else if (e.key === "Escape") {
-        closeSidebar();
       }
     });
 
