@@ -333,12 +333,14 @@ main { padding-bottom: 110px; }
    </button>
    <div class="settings-panel" id="settingsPanel">
      <h3>Custom playlists</h3>
-     <p class="settings-help">Add an M3U/M3U8 playlist from a URL or import a playlist file. Your saved playlists stay in this browser on this device.</p>
-     <label for="playlistName">Playlist name</label>
-     <input id="playlistName" type="text" placeholder="My playlist">
-     <label for="playlistUrl">Playlist URL</label>
-     <input id="playlistUrl" type="url" placeholder="https://example.com/playlist.m3u">
-     <button class="settings-primary" onclick="addPlaylistFromUrl()">＋ Add playlist URL</button>
+     <p class="settings-help">Add an M3U/M3U8 playlist from a URL or import a playlist file. URL sources must allow browser access (CORS). Your saved playlists stay in this browser on this device.</p>
+     <form id="playlistUrlForm" onsubmit="addPlaylistFromUrl(event)">
+       <label for="playlistName">Playlist name</label>
+       <input id="playlistName" type="text" placeholder="My playlist">
+       <label for="playlistUrl">Playlist URL</label>
+       <input id="playlistUrl" type="url" placeholder="https://example.com/playlist.m3u" required>
+       <button class="settings-primary" id="playlistUrlSubmit" type="submit">＋ Add playlist URL</button>
+     </form>
      <button class="settings-secondary" onclick="document.getElementById('playlistFile').click()">＋ Import M3U file</button>
      <input id="playlistFile" type="file" accept=".m3u,.m3u8,.txt,audio/x-mpegurl,application/vnd.apple.mpegurl" hidden onchange="addPlaylistFromFile(event)">
      <div class="sidebar-section">Saved playlists</div>
@@ -484,19 +486,43 @@ main { padding-bottom: 110px; }
    renderPlaylistList();
    toast(`Added ${playlistChannels.length} channels.`);
  }
- async function addPlaylistFromUrl() {
+ async function addPlaylistFromUrl(event) {
+   event.preventDefault();
    const url = document.getElementById("playlistUrl").value.trim();
    const name = document.getElementById("playlistName").value.trim();
-   if (!url) { toast("Enter a playlist URL first."); return; }
+   let playlistUrl;
    try {
-     const response = await fetch(url);
-     if (!response.ok) throw new Error("Request failed");
+     const parsedUrl = new URL(url);
+     if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") throw new Error("Unsupported protocol");
+     playlistUrl = parsedUrl.href;
+   } catch (error) {
+     toast("Enter a valid HTTP or HTTPS playlist URL.");
+     return;
+   }
+
+   const submitButton = document.getElementById("playlistUrlSubmit");
+   if (submitButton.disabled) return;
+   submitButton.disabled = true;
+   submitButton.textContent = "Loading playlist…";
+   try {
+     const response = await fetch(playlistUrl);
+     if (!response.ok) {
+       toast(`Playlist request failed (HTTP ${response.status}).`);
+       return;
+     }
      const text = await response.text();
      const parsed = parseM3U(text);
-     addCustomPlaylist(name || "Online playlist", parsed, url);
+     if (!parsed.length) {
+       toast("No channels were found. Check that the URL serves a valid M3U/M3U8 playlist.");
+       return;
+     }
+     addCustomPlaylist(name || "Online playlist", parsed, playlistUrl);
      document.getElementById("playlistUrl").value = "";
    } catch (error) {
-     toast("Could not load playlist URL. The server may block browser access (CORS). Try importing the M3U file instead.");
+     toast("Could not access that URL. Check the URL and confirm the playlist host allows browser access (CORS), or import the M3U file instead.");
+   } finally {
+     submitButton.disabled = false;
+     submitButton.textContent = "＋ Add playlist URL";
    }
  }
  async function addPlaylistFromFile(event) {
